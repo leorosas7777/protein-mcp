@@ -890,7 +890,15 @@ def test_the_thresholds_match_their_pre_registration():
         print("ok  (skipped: ESTADO_PROYECTO.md is not here)")
         return
     text = doc.read_text(encoding="utf-8")
-    section = text.split("### 7.2")[1].split("## 8.")[0] if "### 7.2" in text else ""
+    # Ends at `### 7.3`, not at `## 8.`: section 7.5 was added on 2026-11-23 and it declares
+    # thresholds of its own for a protein binder, so the wide cut put 7.3, 7.4 and 7.5 inside the
+    # slice. Exactly what this buys, because the first version of this comment claimed more (the
+    # reviewer checked it): as the four phrases are worded today none of them appears in 7.3-7.5,
+    # so mutating one fails with either cut. The only assertion the wide slice could already mask
+    # is `"2026-11-11" in section`, a date 7.3 carries too. The control seeded 7.2's phrase into
+    # 7.5 and then mutated 7.2: the wide cut ACCEPTED it, this one rejects it. So it closes a
+    # collision a future wording would create. The slice must be the subsection, not all of 7.
+    section = text.split("### 7.2")[1].split("### 7.3")[0] if "### 7.2" in text else ""
     assert section, "ESTADO_PROYECTO.md has no section 7.2: the thresholds are not pre-registered"
     fake = {"protein_rmsd": md_analyze._series([0.0], [0.0], unit="angstrom"),
             "ligand_rmsd": md_analyze._series([0.0], [0.0], unit="angstrom"),
