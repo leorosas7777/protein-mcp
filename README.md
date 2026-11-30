@@ -108,11 +108,14 @@ In Claude Desktop, go to *Settings → Developer → Edit Config* and add:
 }
 ```
 
-Quit Claude Desktop from the system tray, reopen it, and start a new chat. The 21 tools should appear.
+Quit Claude Desktop from the system tray, reopen it, and start a new chat. The 27 tools should appear.
 
-> The tables above do not yet list the Phase 3 molecular-dynamics and ADMET tools
-> (`build_md_package`, `check_charmm_gui_output`, `build_md_job`, `analyze_md`, `analyze_admet`).
-> They are registered and tested; the documentation for them is still being written.
+> The tables above list 14 of the 27 registered tools. The other 13 are registered and tested,
+> and their documentation is still being written: the Phase 3 molecular-dynamics and ADMET tools
+> (`build_md_package`, `check_charmm_gui_output`, `build_md_job`, `analyze_md`, `analyze_admet`),
+> the viewer and report helpers (`build_console_page`, `open_md_in_pymol`, `open_poses_in_pymol`,
+> `render_md_movie`, `select_ligands`, `cross_dock_rmsd`), and the Phase 4 de novo binder tools
+> (`build_design_package`, `check_design_output`).
 
 PyMOL is optional. The [usage guide](docs/USAGE.md) covers how to set it up, which prompts work, and what the server does not do.
 

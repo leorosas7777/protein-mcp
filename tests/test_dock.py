@@ -76,6 +76,10 @@ def make_prep(folder_name="dossiers") -> tuple[Path, dict]:
     m = build_manifest(prep / "clean")
     (prep / "raw").mkdir(parents=True)
     (prep / "ligands").mkdir()
+    # the UniProt fasta the manifest's `sequence` block points at, as in a real dossier
+    fasta = (FIX / "uniprot_P15056.fasta").read_bytes()
+    (prep / "raw" / "P15056.fasta").write_bytes(fasta)
+    m["sequence"]["sha256"] = hashlib.sha256(fasta).hexdigest()
     shutil.copy(SDF, prep / "ligands" / "3OG7_032_C.sdf")
     for s in m["structures"]:
         if s["file"].get("ok"):

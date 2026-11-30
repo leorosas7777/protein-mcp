@@ -19,7 +19,7 @@ Requirements: Windows, [uv](https://docs.astral.sh/uv/), Claude Desktop and inte
      }
    }
    ```
-3. Close Claude Desktop **from the system tray** (Quit, not just the window) and open it again. In a new chat, 11 `protein-research` tools should appear.
+3. Close Claude Desktop **from the system tray** (Quit, not just the window) and open it again. In a new chat, 27 `protein-research` tools should appear.
 
 Repeat step 3 every time the code changes.
 
