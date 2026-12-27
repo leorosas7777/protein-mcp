@@ -3,6 +3,9 @@ name = "protein-mcp"
 version = "0.1.0"
 description = "Local MCP server for Claude Desktop: resolves a protein and gathers literature (Europe PMC), structures (RCSB PDB, AlphaFold DB) and ligands (ChEMBL) with source links."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Leonardo Lenin Rosas Godinez" }]
 requires-python = ">=3.13"
 dependencies = [
     "MDAnalysis>=2.11.0",

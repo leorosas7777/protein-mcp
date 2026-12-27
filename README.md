@@ -169,3 +169,14 @@ Docking runs in a separate process because a chat request does not live long eno
 ## Data sources
 
 [UniProt](https://www.uniprot.org/), [Open Targets](https://platform.opentargets.org/), [RCSB PDB](https://www.rcsb.org/), [AlphaFold DB](https://alphafold.ebi.ac.uk/), [ChEMBL](https://www.ebi.ac.uk/chembl/) (CC BY-SA 3.0), [Europe PMC](https://europepmc.org/) and [PDBe PISA](https://www.ebi.ac.uk/pdbe/pisa/). Data retrieved through this server remain subject to each provider's terms. This is a research tool, and its output needs expert review.
+
+## License
+
+The code in this repository is released under the [MIT License](LICENSE).
+
+That covers the code only. It does not relicense anything the server retrieves or bundles:
+
+- Data retrieved from the sources above stays under each provider's terms; [ChEMBL](https://www.ebi.ac.uk/chembl/) is CC BY-SA 3.0.
+- `protein_mcp/assets/3Dmol-min.js` is 3Dmol.js, BSD-3-Clause, vendored with its licences and `PROVENANCE.md`.
+- The ffmpeg binary that encodes the trajectory videos comes from `imageio-ffmpeg` (BSD-2-Clause) and is not part of this repository.
+- AutoDock Vina and PyMOL are external programs you install yourself, each under its own licence.
