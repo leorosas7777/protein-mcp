@@ -53,7 +53,7 @@ from protein_mcp import console, experiment_report, report, target_profile  # no
 from protein_mcp.common import parse_accession, safe  # noqa: E402
 from protein_mcp.dossier import attach_dossier, dossier_name  # noqa: E402
 from protein_mcp.files import (  # noqa: E402
-    admet, choice, control, crossdock, design, dock, interfaces, ligand_choice, md_analyze,
+    admet, choice, control, crossdock, dock, interfaces, ligand_choice, md_analyze,
     md_package, md_run, movie, prepare, viewer,
 )
 from protein_mcp.sources import chembl, europepmc, uniprot  # noqa: E402
@@ -1200,111 +1200,6 @@ async def check_charmm_gui_output(
     """
     return md_package.check_charmm_gui_output(uniprot_id, archive, structure, pocket, compound)
 
-
-@mcp.tool()
-async def build_design_package(
-    uniprot_id: str,
-    hotspots: str = "",
-    binder_length: str = "",
-    reason: str = "",
-    structure: str = "",
-    target_chains: list | None = None,
-    replicates: int = 8,
-    batch_size: int = 4,
-) -> dict:
-    """Phase 4: write the folder the USER uploads to a GPU machine to design a de novo PROTEIN
-    binder against a target chain with RFD4-Proteina.
-
-    RFD4-Proteina does not run on Windows or macOS and needs an NVIDIA GPU, so this server never
-    runs it: the delivery is manual, like CHARMM-GUI. This tool only writes files. It designs
-    nothing and starts nothing.
-
-    `hotspots` is REQUIRED and has no default: the target residues the binder must engage, as
-    'A:505,A:532'. They are turned into ATOM-level selections, because that is what RFD4's C_HOT
-    takes, and the reply lists which atoms were chosen per residue (all the observed side-chain
-    heavy atoms). Say that out loud: it is a stricter condition than RFD4's own example, which
-    picks two atoms per residue, and it is this project's choice.
-
-    `binder_length` is REQUIRED and has no default either, as '60-110' or a single number. Do NOT
-    invent one and do not reuse 50-120: that figure is RFD4's PD-L1 example, not a decision about
-    this target. Ask the user.
-
-    `reason` is REQUIRED too, as in `select_structure` and `select_ligands`: why THIS surface and
-    not another. The hotspots are the experiment, so the choice has to be auditable later. Pass
-    the user's own words; do not write your own rationale and do not pad theirs. Handled as in
-    those two tools: stripped, capped at 1000 characters, and it must be ONE LINE, because it is
-    interpolated into README.md and a line break there can forge a Markdown section of the
-    document the analyst reads. The long derivation goes in ESTADO_PROYECTO.md, not here. This
-    tool cannot check whose words they are, so say that the reason is recorded as given.
-
-    `structure` and `target_chains` as elsewhere; with neither, the user's recorded choice is
-    used, and unlike docking NO pocket is needed, because a binder is designed against a surface.
-    Exactly one target chain: with more, the tool refuses rather than guess which one the binder
-    engages.
-
-    Tell the user, from this reply and nothing else:
-    - the folder, and that README.md holds the exact command, which must keep the tag
-      `ppi_refolding` in `metrics_tags`. Without that tag the run finishes with NO `ppi.pass`
-      column and NO error: RFD4 skips a metric silently when its tag is missing, and the
-      refolding metrics also need its container;
-    - the criterion the designs will be read against, which is RFD4's own and not this project's
-      (`oracle_ppi.ptm_coi` >= 80, `oracle_ppi.min_ipae_coi` <= 1.5,
-      `refolded_target_backbone_aligned_binder_rmsd.rmsd` <= 2.5, ANDed, inclusive);
-    - that `submit.sh` leaves the account and the partition as placeholders on purpose, and they
-      must fill them in: this server has never had them and an invented value is a job that
-      fails on submission or runs where it should not;
-    - that they must come back with the whole out_dir, because check_design_output has to read it;
-    - `target.construct_vs_canonical`: the structure is a CRYSTALLISATION CONSTRUCT, and `C_SEQ`
-      conditions the design on the sequence IN THE FILE. Say how many aligned positions differ
-      from the canonical UniProt sequence, name any that fall inside the designed-against patch,
-      and name any hotspot sitting ON a difference (`hotspots_on_a_difference`). When
-      `compared` is false, say the comparison was NOT made and why — never that the target
-      matches the native protein. Residues UniProt does not align at all are reported apart, in
-      `residues_not_aligned_to_the_canonical_sequence`, and are not differences.
-
-    Always repeat the three notes: every RFD4 figure is PREDICTED (a trained model, not a
-    measurement and not an affinity); generated designs are unvalidated hypotheses in RFD4's own
-    words; and these designs are NOT screened for biosecurity, because only its Hugging Face
-    Spaces screen with SecureDNA and a local or cluster run does not. Never call a design a
-    binder, and never say it works: nothing here has been run, and this folder holds no result.
-    """
-    return design.build_design_package(uniprot_id, hotspots, binder_length, reason, structure,
-                                       target_chains, replicates, batch_size)
-
-
-@mcp.tool()
-async def check_design_output(uniprot_id: str, folder: str, run_name: str = "") -> dict:
-    """Phase 4: verify what came back from the GPU machine against the package
-    build_design_package handed over, and record RFD4's metrics without recalculating them.
-
-    `folder` is the out_dir that came back (the one holding inference_samples/). It is checked
-    against the recorded package by SHA-256, and nothing is read from a folder whose input this
-    project did not write.
-
-    Report `status` exactly as it comes, because the three values mean different things and only
-    the first is a measured run:
-    - `measured`: every expected column is there;
-    - `all_filtered_before_the_oracle`: the oracle columns are absent and `pre_oracle_pass` is
-      false for every design. That is a RESULT of the run, not a failure: every design was
-      rejected before the expensive oracle. Say that, and do not call it a failure;
-    - `failure_of_the_run`: a column is absent and nothing explains it. Say FAILURE OF THE RUN,
-      never "not applicable", never a blank and never a zero. The usual causes are a missing
-      `ppi_refolding` tag or a missing refolding container, and both are silent in RFD4.
-
-    `metrics_file` says which file was read, and that matters: a SLURM array writes one
-    `per_example_metrics_job{N}.csv` per task and NO `per_example_metrics.csv`. An absent
-    `foldseek_cluster_id` is "not requested", not a failure.
-
-    `target_identity` is matched by SEQUENCE, not by chain name, because RFD4 gives the binder a
-    fresh chain id. A cropped target is refused with its own message, separately from a wrong
-    molecule: a fragment is a different experiment, not a different protein.
-
-    The `ppi.pass` flag is RFD4's own column, copied, not computed here. Pass on the thresholds
-    beside it so the flag can be read, and repeat that a design passing them is NOT a validated
-    binder: they are computational figures over a prediction with no experimental datum. No
-    figure here carries a verdict and neither should the chat.
-    """
-    return design.check_design_output(uniprot_id, folder, run_name)
 
 
 @mcp.tool()

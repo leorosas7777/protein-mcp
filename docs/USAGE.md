@@ -113,7 +113,8 @@ RDKit and Meeko are installed with the project. One call docks one ligand. On a 
 | Selectivity, toxicity, ADME, negative data | Not retrieved | Out of current scope |
 | Clinical trials (ClinicalTrials.gov) | Not connected | Pending |
 | Labels, surfaces or distances in PyMOL from the chat | Not among the actions of `pymol_view` | PyMOL menus |
-| Docking a ChEMBL compound or your own molecule, molecule design, predictions | `dock_ligand` only re-docks the crystal ligand of a pocket | Planned for Phase 3 |
+| Docking a ChEMBL compound or your own molecule | Supported: record it with `select_ligands` (`id` + `smiles`), then `dock_ligand(compound=...)` | Supply the SMILES; the tool does not look names up |
+| Molecule design, generated binders, predicted affinity | No tool designs or predicts anything | Out of scope |
 | Docking into a pocket that spans two chains (e.g. 5JSM 6NB), or a receptor with GDP/ATP kept | Refused before Vina starts (too slow; no template in Meeko) | Choose another pocket |
 | Ambiguous names ("insulin receptor") | Name search returns noise | Use the gene symbol (INSR) |
 | Free-text mutations ("the most common mutation") | The filter needs notation such as `G12C` or `G12` | Specify the variant |

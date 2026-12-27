@@ -69,8 +69,7 @@ def build_manifest(out: Path) -> dict:
                                "url": "https://alphafold.ebi.ac.uk/files/AF-P15056-F1-model_v6.cif"},
                       "variant_position": {"uniprot_position": 600, "residue": "VAL", "plddt": 49.06}},
         # the real manifest carries this block (prepare_structures saves the UniProt fasta); the
-        # fixture did not, which made it LESS faithful than production and left the construct
-        # comparison of design.py untestable
+        # fixture did not, which made it LESS faithful than production
         "sequence": {"ok": True, "path": "raw/P15056.fasta",
                      "url": "https://rest.uniprot.org/uniprotkb/P15056.fasta",
                      "header": ">sp|P15056|BRAF_HUMAN Serine/threonine-protein kinase B-raf",
