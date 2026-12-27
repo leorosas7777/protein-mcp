@@ -365,7 +365,12 @@ async def interfaces():
     check("REGRESSION", "analyze_interfaces works", r.get("ok"), r.get("error") or r.get("skipped"))
     if not r.get("ok"):
         return
-    check("EXTERNAL", "PDBe PISA answered for every structure", not any("PISA not available" in w for w in r["warnings"]),
+    # the substring has to match what interfaces.py actually emits: "PISA interfaces not available"
+    # and "PISA multimers not available", one per key. It used to look for "PISA not available",
+    # which the key in the middle means NEVER matches, so this control could not fail: on
+    # 2026-12-26 PISA returned non-XML for both structures and this check still passed.
+    check("EXTERNAL", "PDBe PISA answered for every structure",
+          not any(f"PISA {k} not available" in w for w in r["warnings"] for k in ("interfaces", "multimers")),
           r["warnings"])
     m = json.loads(Path(r["manifest_path"]).read_text(encoding="utf-8"))
     blocks = {s["pdb_id"]: s.get("interfaces") or {} for s in m["structures"]}
