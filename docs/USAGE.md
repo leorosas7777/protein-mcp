@@ -4,7 +4,29 @@ This is a local server that Claude Desktop uses as a set of tools. You write in 
 
 ## 1. Installation (once)
 
-Requirements: Windows, [uv](https://docs.astral.sh/uv/), Claude Desktop and internet access. The server queries UniProt, Europe PMC, RCSB PDB, AlphaFold DB, ChEMBL, Open Targets and PDBe PISA, and needs no API keys.
+The server queries UniProt, Europe PMC, RCSB PDB, AlphaFold DB, ChEMBL, Open Targets and PDBe PISA, and **needs no API keys and no accounts** for any of them.
+
+**What you must install yourself.** Only the first three are needed to start; **19 of the 25 tools work with nothing but these.**
+
+| | Version | Why | Without it |
+|---|---|---|---|
+| Windows | 10 or 11 | The only platform this has been run on. The code has POSIX branches but **no Linux or macOS run is recorded** | On Linux the PDF falls back from Arial to Helvetica and some symbols may not render; untested otherwise |
+| [uv](https://docs.astral.sh/uv/) | current | Installs everything else. Follow uv's own installer page; this project does not reproduce the command | Nothing runs |
+| [Claude Desktop](https://claude.ai/download) | current | The chat that calls the tools | Nothing runs |
+| Python | **3.13 or later** | `requires-python = ">=3.13"` | `uv sync` downloads it for you: `.python-version` pins 3.13, so you usually do not install Python by hand |
+
+**What `uv sync` installs for you, with no action on your part:** MDAnalysis ≥2.11.0, gemmi ≥0.7.5, httpx ≥0.28.1, imageio-ffmpeg ≥0.8.1 (which brings its own ffmpeg binary, ~37 MB), mcp[cli] <2, Meeko ≥0.8.0 <0.9, NumPy ≥2.5.4, RDKit ≥2026.9.1, ReportLab ≥5.0.1, SciPy ≥1.18.1, tomli ≥2.5.0 and tqdm ≥4.70.1. You do not download any of these separately.
+
+**What is optional, and exactly what you lose without it:**
+
+| Software | Version | Needed by | Without it |
+|---|---|---|---|
+| AutoDock Vina | **1.2.7** (`vina_1.2.7_win.exe`) | `dock_ligand`, `dock_status`, and anything downstream of a pose | Both tools refuse with a message naming the variable to set. Nothing else is affected |
+| PyMOL | open-source wheel, Python 3.13 | `open_in_pymol`, `pymol_view`, `open_md_in_pymol`, `open_poses_in_pymol`, `render_md_movie` | The viewers still **write** their `.pml` session and give you the path; only the automatic launch is lost. `render_md_movie` cannot encode a video at all |
+| CHARMM-GUI account | free, browser | `build_md_package` → `check_charmm_gui_output` | No molecular dynamics. See below |
+| A SLURM cluster with NAMD | site-dependent | `build_md_job`, `analyze_md` | No molecular dynamics production run |
+| Node.js | current LTS | The MCP Inspector (`uv run mcp dev protein_mcp/server.py`), a developer aid only | Nothing a normal user needs |
+
 
 1. Clone the repository to `C:\bioinformatics\protein-mcp` and run `uv sync` inside the folder.
 2. In Claude Desktop, go to *Settings → Developer → Edit Config* and add this to `claude_desktop_config.json`:
@@ -19,7 +41,7 @@ Requirements: Windows, [uv](https://docs.astral.sh/uv/), Claude Desktop and inte
      }
    }
    ```
-3. Close Claude Desktop **from the system tray** (Quit, not just the window) and open it again. In a new chat, 27 `protein-research` tools should appear.
+3. Close Claude Desktop **from the system tray** (Quit, not just the window) and open it again. In a new chat, 25 `protein-research` tools should appear.
 
 Repeat step 3 every time the code changes.
 
@@ -54,6 +76,17 @@ If you already have PyMOL (Schrödinger or conda), point the variable to its `py
 ```
 
 RDKit and Meeko are installed with the project. One call docks one ligand. On a 12-thread laptop, Vina itself took 61 to 124 seconds across the runs measured on 2026-11-05, plus a few seconds for Meeko. With little free memory it took much longer (one run did not finish in 15 minutes and was stopped). Close memory-hungry programs before docking. Because a chat request is cut long before that, `dock_ligand` only starts the run and `dock_status` reads its result.
+
+### Molecular dynamics (optional, and NOT self-service)
+
+This is the one part of the server that cannot run on your computer alone, and it is worth knowing before you start. The tools write the files and check what comes back; **they send nothing and launch nothing.** Two steps are done by you, by hand:
+
+1. **CHARMM-GUI** has no API for a protein-ligand system in solution, so `build_md_package` writes a folder and you upload it through CHARMM-GUI's website yourself (free account). What it returns is a `.tgz`, and `check_charmm_gui_output` verifies that archive before anything else reads it. Reaching the end of the CHARMM-GUI wizard proves nothing on its own: it reports no error for the failures that matter, which is why that check exists.
+2. **The cluster.** `build_md_job` turns the verified `.tgz` into a working folder with a `run_md.slurm` for any SLURM site. You copy it across (WinSCP, `scp`, `rsync`), edit the account and partition placeholders, and run `sbatch` yourself. Then you bring the `.psf` and `.dcd` files back and give `analyze_md` the folder.
+
+So a full MD run needs: a CHARMM-GUI account, access to a SLURM cluster with NAMD, and the patience for two manual transfers. **Without them you can still do everything else** — profile, structures, ligands, literature, reports, preparation, docking and ADMET.
+
+`analyze_md` measures five things and **gives no verdict**: it prints the equilibration control first, and if that control is not met it says so before any figure about the ligand, because those figures are premature. Do not read a ligand number past a failed control.
 
 ## 2. Recommended flow
 
